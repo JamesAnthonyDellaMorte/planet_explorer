@@ -1,0 +1,93 @@
+#include "game.h"
+#include "save.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <string.h>
+
+int main(int argc, char **argv){
+    srand((unsigned)time(NULL));
+    
+    // Parse command line arguments
+    uint64_t universe_seed = rand64();
+    if(argc>=3 && strcmp(argv[1],"--universe")==0){
+        unsigned long long tmp=0;
+        if(sscanf(argv[2],"%llx",&tmp)==1 || sscanf(argv[2],"0x%llx",&tmp)==1){
+            universe_seed=(uint64_t)tmp;
+        }
+    }
+    
+    // Initialize game systems
+    if(game_init() < 0){
+        return 1;
+    }
+    
+    // Create window and renderer
+    SDL_Window *window = SDL_CreateWindow("Planet Explorer",
+                                          SDL_WINDOWPOS_CENTERED,
+                                          SDL_WINDOWPOS_CENTERED,
+                                          WINDOW_WIDTH, WINDOW_HEIGHT,
+                                          SDL_WINDOW_SHOWN);
+    if(!window){
+        fprintf(stderr, "Window creation failed: %s\n", SDL_GetError());
+        game_cleanup();
+        return 1;
+    }
+    
+    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+    if(!renderer){
+        fprintf(stderr, "Renderer creation failed: %s\n", SDL_GetError());
+        SDL_DestroyWindow(window);
+        game_cleanup();
+        return 1;
+    }
+    
+    // Load font
+    TTF_Font *font = load_font();
+    if(!font){
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        game_cleanup();
+        return 1;
+    }
+    
+    // Initialize game state
+    GameState state = {0};
+    gen_universe(universe_seed, &state.universe);
+    state.ship_x = state.universe.planets[0].x + 6.0f;
+    state.ship_y = state.universe.planets[0].y;
+    state.ship_direction = '^';
+    state.scan_index = 0;
+    state.help_on = true;
+    state.running = true;
+    state.tmp_log.count = 0;
+    
+    ensure_save_dir();
+    
+    printf("Planet Explorer - Universe seed: 0x%016llX\n", (unsigned long long)universe_seed);
+    
+    // Main game loop
+    SDL_Event event;
+    while(state.running){
+        // Handle events
+        while(SDL_PollEvent(&event)){
+            handle_input(&event, &state);
+        }
+        
+        // Update game state
+        game_update(&state);
+        
+        // Render
+        game_render(&state, renderer, font);
+        
+        SDL_Delay(33); // ~30 FPS
+    }
+    
+    // Cleanup
+    TTF_CloseFont(font);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    game_cleanup();
+    
+    return 0;
+}
