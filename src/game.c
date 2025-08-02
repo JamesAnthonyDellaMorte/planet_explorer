@@ -49,7 +49,6 @@ void handle_input(SDL_Event *event, GameState *state){
     }
     else if(event->type == SDL_KEYDOWN){
         switch(event->key.keysym.sym){
-            case SDLK_ESCAPE:
             case SDLK_q:
                 state->running = false;
                 break;
@@ -70,7 +69,30 @@ void handle_input(SDL_Event *event, GameState *state){
                 state->ship_direction = '>';
                 break;
             case SDLK_x:
-                state->scan_index = (state->scan_index + 1) % state->universe.count;
+                if(!state->scan_active){
+                    // Start scan
+                    find_closest_planets(&state->universe, state->ship_x, state->ship_y, 
+                                        state->scan_results, MAX_SCAN_RESULTS, &state->scan_count);
+                    state->scan_selected = 0;
+                    state->scan_active = true;
+                } else {
+                    // Cycle through scan results
+                    state->scan_selected = (state->scan_selected + 1) % state->scan_count;
+                }
+                break;
+            case SDLK_ESCAPE:
+                if(state->scan_active){
+                    state->scan_active = false;
+                } else {
+                    state->running = false;
+                }
+                break;
+            case SDLK_RETURN:
+                if(state->scan_active && state->scan_count > 0){
+                    // Set target to selected scan result
+                    state->target_planet = state->scan_results[state->scan_selected];
+                    state->scan_active = false;
+                }
                 break;
             case SDLK_h:
                 state->help_on = !state->help_on;
@@ -88,10 +110,19 @@ void handle_input(SDL_Event *event, GameState *state){
             }
             case SDLK_1:
             case SDLK_2:
-            case SDLK_3:{
+            case SDLK_3:
+            case SDLK_4:
+            case SDLK_5:
+            case SDLK_6:
+            case SDLK_7:
+            case SDLK_8:
+            case SDLK_9:{
+                // Check if we're near a planet for actions
                 float nd;
                 Planet *np = find_nearest_planet(&state->universe, state->ship_x, state->ship_y, &nd);
-                if(np && nd <= NEAR_RADIUS){
+                
+                if(np && nd <= NEAR_RADIUS && (event->key.keysym.sym <= SDLK_3)){
+                    // Planet actions (only for keys 1-3)
                     load_deltas(np, &state->tmp_log);
                     if(state->tmp_log.count < MAX_ACTIONS){
                         Action a;
@@ -110,6 +141,12 @@ void handle_input(SDL_Event *event, GameState *state){
                         state->tmp_log.actions[state->tmp_log.count++] = a;
                         save_deltas(np, &state->tmp_log);
                     }
+                } else {
+                    // Quick target visited planets (keys 1-9)
+                    int idx = event->key.keysym.sym - SDLK_1; // 0-8
+                    if(idx < state->visited_count){
+                        state->target_planet = state->visited[idx];
+                    }
                 }
                 break;
             }
@@ -117,13 +154,36 @@ void handle_input(SDL_Event *event, GameState *state){
     }
 }
 
+void add_visited_planet(GameState *state, Planet *planet){
+    // Check if already visited
+    for(int i=0; i<state->visited_count; i++){
+        if(state->visited[i] == planet) return;
+    }
+    
+    // Add to visited list if space available
+    if(state->visited_count < MAX_VISITED){
+        state->visited[state->visited_count++] = planet;
+    }
+}
+
+bool is_planet_visited(GameState *state, Planet *planet){
+    for(int i=0; i<state->visited_count; i++){
+        if(state->visited[i] == planet) return true;
+    }
+    return false;
+}
+
 void game_update(GameState *state){
-    // Game logic updates go here
-    (void)state; // Currently no frame-based updates needed
+    // Check if near a planet and mark as visited
+    float dist;
+    Planet *near = find_nearest_planet(&state->universe, state->ship_x, state->ship_y, &dist);
+    if(near && dist <= NEAR_RADIUS){
+        add_visited_planet(state, near);
+    }
 }
 
 void game_render(GameState *state, SDL_Renderer *renderer, TTF_Font *font){
     render_scene(&state->universe, state->ship_x, state->ship_y, state->ship_direction);
-    render_hud(&state->universe, state->ship_x, state->ship_y, state->scan_index);
+    render_hud(state);
     render_to_sdl(renderer, font);
 }

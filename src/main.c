@@ -57,10 +57,16 @@ int main(int argc, char **argv){
     state.ship_x = state.universe.planets[0].x + 6.0f;
     state.ship_y = state.universe.planets[0].y;
     state.ship_direction = '^';
-    state.scan_index = 0;
     state.help_on = true;
     state.running = true;
     state.tmp_log.count = 0;
+    
+    // Initialize scan and target system
+    state.scan_active = false;
+    state.scan_count = 0;
+    state.scan_selected = 0;
+    state.target_planet = NULL;
+    state.visited_count = 0;
     
     ensure_save_dir();
     

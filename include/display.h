@@ -39,7 +39,7 @@ void draw_char(int x, int y, char ch);
 void draw_circle_color(int cx, int cy, int radius, char ch, Color col);
 void render_planet_at(const Planet *p, int px, int py);
 void render_scene(Universe *u, float sx, float sy, char ship_dir);
-void render_hud(Universe *u, float sx, float sy, int scan_index);
+void render_hud(void *state);
 void render_to_sdl(SDL_Renderer *renderer, TTF_Font *font);
 
 #endif

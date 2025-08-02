@@ -44,5 +44,6 @@ void summarize_effects(const Planet *p, const DeltaLog *d, int *alive, int *rock
 void gen_universe(uint64_t useed, Universe *u);
 Planet* find_nearest_planet(Universe *u, float sx, float sy, float *out_dist);
 Planet* find_next_nearest_planet(Universe *u, float sx, float sy, Planet *current, float *out_dist);
+void find_closest_planets(Universe *u, float sx, float sy, Planet** results, int max_count, int* out_count);
 
 #endif

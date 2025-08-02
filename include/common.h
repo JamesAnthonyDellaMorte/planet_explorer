@@ -9,7 +9,7 @@
 #define SAVE_DIR        "saves"
 #define MAX_ACTIONS     4096
 #define MAX_PLANETS     64
-#define WORLD_RADIUS    2000.0f
+#define WORLD_RADIUS    800.0f
 #define NEAR_RADIUS     8.0f
 #define STEP_PIXELS     2.0f
 

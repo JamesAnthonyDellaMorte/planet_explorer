@@ -96,3 +96,34 @@ Planet* find_next_nearest_planet(Universe *u, float sx, float sy, Planet *curren
     if(out_dist)*out_dist=bd;
     return best;
 }
+
+void find_closest_planets(Universe *u, float sx, float sy, Planet** results, int max_count, int* out_count){
+    typedef struct { Planet* planet; float dist; } PlanetDist;
+    PlanetDist sorted[MAX_PLANETS];
+    
+    // Calculate distances
+    for(int i=0; i<u->count; i++){
+        float dx = u->planets[i].x - sx;
+        float dy = u->planets[i].y - sy;
+        sorted[i].planet = &u->planets[i];
+        sorted[i].dist = sqrtf(dx*dx + dy*dy);
+    }
+    
+    // Simple bubble sort by distance
+    for(int i=0; i<u->count-1; i++){
+        for(int j=0; j<u->count-i-1; j++){
+            if(sorted[j].dist > sorted[j+1].dist){
+                PlanetDist temp = sorted[j];
+                sorted[j] = sorted[j+1];
+                sorted[j+1] = temp;
+            }
+        }
+    }
+    
+    // Copy results
+    int count = (max_count < u->count) ? max_count : u->count;
+    for(int i=0; i<count; i++){
+        results[i] = sorted[i].planet;
+    }
+    if(out_count) *out_count = count;
+}

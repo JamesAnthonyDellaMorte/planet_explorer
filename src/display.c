@@ -1,4 +1,5 @@
 #include "display.h"
+#include "game.h"
 #include "save.h"
 #include <string.h>
 #include <math.h>
@@ -104,8 +105,9 @@ void render_planet_at(const Planet *p, int px, int py){
         }
     }
     
-    // Planet ID
-    draw_string(px-strlen(p->id)/2, py, p->id, (Color)COLOR_WHITE);
+    // Planet ID (centered)
+    int id_len = strlen(p->id);
+    draw_string(px - id_len/2, py, p->id, (Color)COLOR_WHITE);
 }
 
 void render_scene(Universe *u, float sx, float sy, char ship_dir){
@@ -136,16 +138,16 @@ void render_scene(Universe *u, float sx, float sy, char ship_dir){
     draw_char_color(SCREEN_COLS/2, SCREEN_ROWS/2, ship_dir, (Color)COLOR_WHITE);
 }
 
-void render_hud(Universe *u, float sx, float sy, int scan_index){
-    (void)scan_index; // Will be used for scan display later
+void render_hud(void *state_ptr){
+    GameState *state = (GameState*)state_ptr;
+    float sx = state->ship_x, sy = state->ship_y;
+    Universe *u = &state->universe;
     
-    // Find nearest planets
-    float dist1, dist2;
-    Planet *near = find_nearest_planet(u, sx, sy, &dist1);
-    Planet *next_near = find_next_nearest_planet(u, sx, sy, near, &dist2);
+    int y = SCREEN_ROWS - 14;  // Start higher to avoid overlap
     
-    int y = SCREEN_ROWS - 10;
-    
+    // Show nearest planet
+    float dist;
+    Planet *near = find_nearest_planet(u, sx, sy, &dist);
     if(near){
         DeltaLog tmpLog;
         load_deltas(near, &tmpLog);
@@ -153,40 +155,97 @@ void render_hud(Universe *u, float sx, float sy, int scan_index){
         summarize_effects(near, &tmpLog, &alive, &rocks, &holes);
         
         char buf[128];
-        snprintf(buf, sizeof(buf), "=== NEAREST: %s  Distance: %.2f ===", near->id, dist1);
-        draw_string(0, y++, buf, (Color)COLOR_YELLOW);
+        Color color = is_planet_visited(state, near) ? (Color)COLOR_CYAN : (Color)COLOR_YELLOW;
+        snprintf(buf, sizeof(buf), "NEAREST: %s (%.1f)%s", near->id, dist, 
+                 is_planet_visited(state, near) ? " [VISITED]" : "");
+        draw_string(0, y++, buf, color);
         
-        snprintf(buf, sizeof(buf), "Biome=%s  Temp=%.2fC  Creatures: %d/%d", 
+        snprintf(buf, sizeof(buf), "%s %.0fC | Life:%d/%d", 
                  near->biome, near->temperature, alive, near->creature_count);
         draw_string(0, y++, buf, (Color)COLOR_WHITE);
         
-        if(dist1 <= NEAR_RADIUS){
-            draw_string(0, y++, "Near! [1]=kill [2]=rock [3]=dig [R]=reload", (Color)COLOR_GREEN);
+        if(dist <= NEAR_RADIUS){
+            draw_string(0, y++, "[1]Kill [2]Rock [3]Dig [R]Reload", (Color)COLOR_GREEN);
         }
+        y++; // Extra space
     }
     
-    y++;
-    if(next_near){
-        float dx = next_near->x - sx;
-        float dy = next_near->y - sy;
+    // Show target info
+    if(state->target_planet){
+        float dx = state->target_planet->x - sx;
+        float dy = state->target_planet->y - sy;
+        float target_dist = sqrtf(dx*dx + dy*dy);
         float angle = atan2f(dy, dx) * 180.0f / 3.14159265f;
         const char* dir = "?";
-        if(angle >= -22.5f && angle < 22.5f) dir = "East";
+        if(angle >= -22.5f && angle < 22.5f) dir = "E";
         else if(angle >= 22.5f && angle < 67.5f) dir = "SE";
-        else if(angle >= 67.5f && angle < 112.5f) dir = "South";
+        else if(angle >= 67.5f && angle < 112.5f) dir = "S";
         else if(angle >= 112.5f && angle < 157.5f) dir = "SW";
-        else if(angle >= 157.5f || angle < -157.5f) dir = "West";
+        else if(angle >= 157.5f || angle < -157.5f) dir = "W";
         else if(angle >= -157.5f && angle < -112.5f) dir = "NW";
-        else if(angle >= -112.5f && angle < -67.5f) dir = "North";
+        else if(angle >= -112.5f && angle < -67.5f) dir = "N";
         else if(angle >= -67.5f && angle < -22.5f) dir = "NE";
         
         char buf[128];
-        snprintf(buf, sizeof(buf), "=== NEXT: %s  %.2f %s ===", next_near->id, dist2, dir);
-        draw_string(0, y++, buf, (Color)COLOR_CYAN);
+        snprintf(buf, sizeof(buf), "TARGET: %s (%.1f %s)", state->target_planet->id, target_dist, dir);
+        draw_string(0, y++, buf, (Color)COLOR_RED);
+        y++; // Extra space
+    }
+    
+    // Show scan results if active
+    if(state->scan_active){
+        draw_string(0, y++, "=== SCAN RESULTS ===", (Color)COLOR_GREEN);
+        for(int i=0; i<state->scan_count; i++){
+            Planet *p = state->scan_results[i];
+            float dx = p->x - sx;
+            float dy = p->y - sy;
+            float scan_dist = sqrtf(dx*dx + dy*dy);
+            
+            char buf[128];
+            Color color = (i == state->scan_selected) ? (Color)COLOR_YELLOW : (Color)COLOR_WHITE;
+            char marker = (i == state->scan_selected) ? '>' : ' ';
+            char visited_marker = is_planet_visited(state, p) ? '*' : ' ';
+            
+            snprintf(buf, sizeof(buf), "%c%c%d: %s (%.1f)", marker, visited_marker, i+1, p->id, scan_dist);
+            draw_string(0, y++, buf, color);
+        }
+        draw_string(0, y++, "X=Next ENTER=Target ESC=Cancel", (Color)COLOR_GRAY);
+        y++; // Extra space
+    }
+    
+    // Show visited planets list (when not scanning)
+    if(!state->scan_active && state->visited_count > 0){
+        draw_string(0, y++, "=== VISITED PLANETS ===", (Color)COLOR_GRAY);
+        int max_show = (state->visited_count > 5) ? 5 : state->visited_count;
+        for(int i=0; i<max_show; i++){
+            Planet *p = state->visited[i];
+            float dx = p->x - sx;
+            float dy = p->y - sy;
+            float visit_dist = sqrtf(dx*dx + dy*dy);
+            
+            char buf[128];
+            Color color = (p == state->target_planet) ? (Color)COLOR_RED : (Color)COLOR_CYAN;
+            char target_marker = (p == state->target_planet) ? '>' : ' ';
+            
+            snprintf(buf, sizeof(buf), "%c%d: %s (%.1f)", target_marker, i+1, p->id, visit_dist);
+            draw_string(0, y++, buf, color);
+        }
+        if(state->visited_count > 5){
+            char buf[64];
+            snprintf(buf, sizeof(buf), "... and %d more", state->visited_count - 5);
+            draw_string(0, y++, buf, (Color)COLOR_GRAY);
+        }
+        y++; // Extra space
     }
     
     // Controls
-    draw_string(0, SCREEN_ROWS-2, "WASD=fly X=scan H=help Q=quit", (Color)COLOR_GRAY);
+    if(state->scan_active){
+        draw_string(0, SCREEN_ROWS-2, "Scan Mode: X=Next  ENTER=Target  ESC=Cancel", (Color)COLOR_GRAY);
+    } else if(state->visited_count > 0) {
+        draw_string(0, SCREEN_ROWS-2, "WASD=Move  X=Scan  1-9=Target Visited  Q=Quit", (Color)COLOR_GRAY);
+    } else {
+        draw_string(0, SCREEN_ROWS-2, "WASD=Move  X=Scan  H=Help  Q=Quit", (Color)COLOR_GRAY);
+    }
 }
 
 // -------------- SDL Rendering -----------
