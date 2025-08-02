@@ -41,5 +41,6 @@ void render_planet_at(const Planet *p, int px, int py);
 void render_scene(Universe *u, float sx, float sy, char ship_dir);
 void render_hud(void *state);
 void render_to_sdl(SDL_Renderer *renderer, TTF_Font *font);
+void capture_planet_visual(const Planet *p, void *snapshot_cells);
 
 #endif

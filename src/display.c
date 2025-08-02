@@ -238,13 +238,177 @@ void render_hud(void *state_ptr){
         y++; // Extra space
     }
     
-    // Controls
+    // Show planet log viewer if active
+    if(state->log_viewer_active && state->log_count > 0){
+        clear_display(); // Clear everything for log view
+        
+        // Draw title
+        draw_string(0, 0, "=== PLANET LOG ===", (Color)COLOR_YELLOW);
+        
+        PlanetLogEntry *entry = &state->planet_log[state->log_selected];
+        
+        // Show basic info
+        char buf[128];
+        snprintf(buf, sizeof(buf), "Planet: %s | Visits: %d", entry->planet_info.id, entry->visit_count);
+        draw_string(0, 2, buf, (Color)COLOR_WHITE);
+        
+        snprintf(buf, sizeof(buf), "Biome: %s | Temp: %.0fC", entry->planet_info.biome, entry->planet_info.temperature);
+        draw_string(0, 3, buf, (Color)COLOR_CYAN);
+        
+        // Show planet visual if available
+        if(entry->has_snapshot){
+            int start_x = 2;
+            int start_y = 5;
+            
+            for(int y=0; y<PLANET_SNAPSHOT_SIZE; y++){
+                for(int x=0; x<PLANET_SNAPSHOT_SIZE; x++){
+                    int px = start_x + x;
+                    int py = start_y + y;
+                    if(px < SCREEN_COLS && py < SCREEN_ROWS-3){
+                        SnapshotCell *cell = &entry->visual[y][x];
+                        if(cell->ch != ' '){
+                            Color color = {cell->r, cell->g, cell->b};
+                            draw_char_color(px, py, cell->ch, color);
+                        }
+                    }
+                }
+            }
+        } else {
+            draw_string(2, 5, "No visual captured", (Color)COLOR_GRAY);
+        }
+        
+        // Show navigation info
+        snprintf(buf, sizeof(buf), "Entry %d/%d", state->log_selected + 1, state->log_count);
+        draw_string(SCREEN_COLS - 15, 0, buf, (Color)COLOR_GRAY);
+        
+        // Show additional planet info on right side
+        int info_x = PLANET_SNAPSHOT_SIZE + 5;
+        snprintf(buf, sizeof(buf), "Creatures: %d", entry->planet_info.creature_count);
+        draw_string(info_x, 5, buf, (Color)COLOR_WHITE);
+        
+        snprintf(buf, sizeof(buf), "Terrain Var: %.2f", entry->planet_info.terrain_variance);
+        draw_string(info_x, 6, buf, (Color)COLOR_WHITE);
+        
+        // Controls
+        draw_string(0, SCREEN_ROWS-3, "W/S=Navigate  ENTER=Target  ESC=Close", (Color)COLOR_GRAY);
+        draw_string(0, SCREEN_ROWS-2, "Log Viewer Mode", (Color)COLOR_YELLOW);
+        return; // Skip normal HUD rendering
+    }
+    
+    // Normal HUD controls
     if(state->scan_active){
         draw_string(0, SCREEN_ROWS-2, "Scan Mode: X=Next  ENTER=Target  ESC=Cancel", (Color)COLOR_GRAY);
+    } else if(state->log_count > 0) {
+        draw_string(0, SCREEN_ROWS-2, "WASD=Move  X=Scan  L=Log  1-9=Target  Q=Quit", (Color)COLOR_GRAY);
     } else if(state->visited_count > 0) {
         draw_string(0, SCREEN_ROWS-2, "WASD=Move  X=Scan  1-9=Target Visited  Q=Quit", (Color)COLOR_GRAY);
     } else {
         draw_string(0, SCREEN_ROWS-2, "WASD=Move  X=Scan  H=Help  Q=Quit", (Color)COLOR_GRAY);
+    }
+}
+
+void capture_planet_visual(const Planet *p, void *snapshot_cells){
+    SnapshotCell (*visual)[PLANET_SNAPSHOT_SIZE] = (SnapshotCell (*)[PLANET_SNAPSHOT_SIZE])snapshot_cells;
+    
+    int cx = PLANET_SNAPSHOT_SIZE / 2;
+    int cy = PLANET_SNAPSHOT_SIZE / 2;
+    int radius = 8;
+    
+    // Clear the visual first
+    for(int y=0; y<PLANET_SNAPSHOT_SIZE; y++){
+        for(int x=0; x<PLANET_SNAPSHOT_SIZE; x++){
+            visual[y][x].ch = ' ';
+            visual[y][x].r = 0;
+            visual[y][x].g = 0;
+            visual[y][x].b = 0;
+        }
+    }
+    
+    // Get biome colors (same logic as render_planet_at)
+    Color outer_col, middle_col, inner_col;
+    char outer_char, middle_char, inner_char, fill_char;
+    
+    if(strcmp(p->biome, "Lush") == 0){
+        outer_col = (Color)COLOR_GREEN;
+        middle_col = (Color)COLOR_GREEN;
+        inner_col = (Color)COLOR_YELLOW;
+        outer_char = '#'; middle_char = '*'; inner_char = 'w'; fill_char = '.';
+    } else if(strcmp(p->biome, "Desert") == 0){
+        outer_col = (Color)COLOR_YELLOW;
+        middle_col = (Color)COLOR_YELLOW;
+        inner_col = (Color)COLOR_YELLOW;
+        outer_char = '~'; middle_char = '='; inner_char = '-'; fill_char = '.';
+    } else if(strcmp(p->biome, "Frozen") == 0){
+        outer_col = (Color)COLOR_CYAN;
+        middle_col = (Color)COLOR_CYAN;
+        inner_col = (Color)COLOR_WHITE;
+        outer_char = '*'; middle_char = '+'; inner_char = 'x'; fill_char = '.';
+    } else if(strcmp(p->biome, "Toxic") == 0){
+        outer_col = (Color)COLOR_GREEN;
+        middle_col = (Color)COLOR_YELLOW;
+        inner_col = (Color)COLOR_RED;
+        outer_char = '&'; middle_char = '%'; inner_char = '!'; fill_char = '~';
+    } else if(strcmp(p->biome, "Volcanic") == 0){
+        outer_col = (Color)COLOR_RED;
+        middle_col = (Color)COLOR_YELLOW;
+        inner_col = (Color)COLOR_RED;
+        outer_char = 'M'; middle_char = 'A'; inner_char = '^'; fill_char = 'v';
+    } else {
+        outer_col = (Color)COLOR_BLUE;
+        middle_col = (Color)COLOR_CYAN;
+        inner_col = (Color)COLOR_BLUE;
+        outer_char = '~'; middle_char = 'o'; inner_char = '~'; fill_char = '.';
+    }
+    
+    // Draw planet layers into snapshot
+    for(int y=-radius; y<=radius; y++){
+        for(int x=-radius; x<=radius; x++){
+            int px = cx + x;
+            int py = cy + y;
+            if(px >= 0 && px < PLANET_SNAPSHOT_SIZE && py >= 0 && py < PLANET_SNAPSHOT_SIZE){
+                float dist = sqrtf(x*x + y*y);
+                if(dist >= radius-0.5f && dist <= radius+0.5f){
+                    visual[py][px].ch = outer_char;
+                    visual[py][px].r = outer_col.r;
+                    visual[py][px].g = outer_col.g;
+                    visual[py][px].b = outer_col.b;
+                } else if(dist >= radius-1.5f && dist <= radius-0.5f){
+                    visual[py][px].ch = middle_char;
+                    visual[py][px].r = middle_col.r;
+                    visual[py][px].g = middle_col.g;
+                    visual[py][px].b = middle_col.b;
+                } else if(dist >= radius-2.5f && dist <= radius-1.5f){
+                    visual[py][px].ch = inner_char;
+                    visual[py][px].r = inner_col.r;
+                    visual[py][px].g = inner_col.g;
+                    visual[py][px].b = inner_col.b;
+                } else if(dist < radius-2.5f){
+                    if((x+y) % 3 == 0 && fill_char != '.'){
+                        visual[py][px].ch = fill_char;
+                        visual[py][px].r = inner_col.r;
+                        visual[py][px].g = inner_col.g;
+                        visual[py][px].b = inner_col.b;
+                    } else {
+                        visual[py][px].ch = '.';
+                        visual[py][px].r = 128;
+                        visual[py][px].g = 128;
+                        visual[py][px].b = 128;
+                    }
+                }
+            }
+        }
+    }
+    
+    // Add planet ID in center
+    int id_len = strlen(p->id);
+    int start_x = cx - id_len/2;
+    for(int i=0; i<id_len && start_x+i < PLANET_SNAPSHOT_SIZE; i++){
+        if(start_x+i >= 0){
+            visual[cy][start_x+i].ch = p->id[i];
+            visual[cy][start_x+i].r = 255;
+            visual[cy][start_x+i].g = 255;
+            visual[cy][start_x+i].b = 255;
+        }
     }
 }
 

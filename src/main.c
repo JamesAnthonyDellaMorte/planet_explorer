@@ -68,6 +68,11 @@ int main(int argc, char **argv){
     state.target_planet = NULL;
     state.visited_count = 0;
     
+    // Initialize planet log system
+    state.log_count = 0;
+    state.log_viewer_active = false;
+    state.log_selected = 0;
+    
     ensure_save_dir();
     
     printf("Planet Explorer - Universe seed: 0x%016llX\n", (unsigned long long)universe_seed);
