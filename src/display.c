@@ -11,8 +11,8 @@ Cell display[SCREEN_ROWS][SCREEN_COLS];
 // -------------- Display Functions -------
 void clear_display(void){
     Color black = COLOR_BLACK;
-    for(int y=0; y<SCREEN_ROWS; y++){
-        for(int x=0; x<SCREEN_COLS; x++){
+    for(i32 y=0; y<SCREEN_ROWS; y++){
+        for(i32 x=0; x<SCREEN_COLS; x++){
             display[y][x].ch = ' ';
             display[y][x].fg = (Color)COLOR_WHITE;
             display[y][x].bg = black;
@@ -20,28 +20,28 @@ void clear_display(void){
     }
 }
 
-void draw_char_color(int x, int y, char ch, Color fg){
+void draw_char_color(i32 x, i32 y, char ch, Color fg){
     if(x>=0 && y>=0 && x<SCREEN_COLS && y<SCREEN_ROWS){
         display[y][x].ch = ch;
         display[y][x].fg = fg;
     }
 }
 
-void draw_string(int x, int y, const char *str, Color fg){
-    for(int i=0; str[i] && x+i<SCREEN_COLS; i++){
+void draw_string(i32 x, i32 y, const char *str, Color fg){
+    for(i32 i=0; str[i] && x+i<SCREEN_COLS; i++){
         draw_char_color(x+i, y, str[i], fg);
     }
 }
 
-void draw_char(int x, int y, char ch){
+void draw_char(i32 x, i32 y, char ch){
     draw_char_color(x, y, ch, (Color)COLOR_WHITE);
 }
 
 // -------------- Rendering --------------
-void draw_circle_color(int cx, int cy, int radius, char ch, Color col){
-    for(int y=-radius; y<=radius; y++){
-        for(int x=-radius; x<=radius; x++){
-            float dist = sqrtf(x*x + y*y);
+void draw_circle_color(i32 cx, i32 cy, i32 radius, char ch, Color col){
+    for(i32 y=-radius; y<=radius; y++){
+        for(i32 x=-radius; x<=radius; x++){
+            f32 dist = sqrtf(x*x + y*y);
             if(dist >= radius-0.5f && dist <= radius+0.5f){
                 draw_char_color(cx+x, cy+y, ch, col);
             }
@@ -49,8 +49,8 @@ void draw_circle_color(int cx, int cy, int radius, char ch, Color col){
     }
 }
 
-void render_planet_at(const Planet *p, int px, int py){
-    int radius = 8;
+void render_planet_at(const Planet *p, i32 px, i32 py){
+    i32 radius = 8;
     
     // Get biome colors
     Color outer_col, middle_col, inner_col;
@@ -94,8 +94,8 @@ void render_planet_at(const Planet *p, int px, int py){
     draw_circle_color(px, py, radius-2, inner_char, inner_col);
     
     // Fill interior
-    for(int y=-radius+3; y<=radius-3; y++){
-        for(int x=-radius+3; x<=radius-3; x++){
+    for(i32 y=-radius+3; y<=radius-3; y++){
+        for(i32 x=-radius+3; x<=radius-3; x++){
             if(x*x + y*y < (radius-3)*(radius-3)){
                 if((x+y) % 3 == 0 && fill_char != '.'){
                     draw_char_color(px+x, py+y, fill_char, inner_col);
@@ -107,29 +107,29 @@ void render_planet_at(const Planet *p, int px, int py){
     }
     
     // Planet ID (centered)
-    int id_len = strlen(p->id);
+    i32 id_len = strlen(p->id);
     draw_string(px - id_len/2, py, p->id, (Color)COLOR_WHITE);
 }
 
-void render_scene(Universe *u, float sx, float sy, char ship_dir){
+void render_scene(Universe *u, f32 sx, f32 sy, char ship_dir){
     clear_display();
     
     // View centered on ship
-    float cx = sx - SCREEN_COLS/2.0f;
-    float cy = sy - SCREEN_ROWS/2.0f;
+    f32 cx = sx - SCREEN_COLS/2.0f;
+    f32 cy = sy - SCREEN_ROWS/2.0f;
     
     // Starfield
-    for(int i=0; i<100; i++){
+    for(i32 i=0; i<100; i++){
         u64 s = fnv1a64(&u->universe_seed,sizeof(u->universe_seed)) ^ i;
-        int x = (int)(s % SCREEN_COLS);
-        int y = (int)((s>>16) % SCREEN_ROWS);
+        i32 x = (i32)(s % SCREEN_COLS);
+        i32 y = (i32)((s>>16) % SCREEN_ROWS);
         draw_char(x, y, '.');
     }
     
     // Planets
-    for(int i=0; i<u->count; i++){
-        int px = (int)roundf((u->planets[i].x - cx));
-        int py = (int)roundf((u->planets[i].y - cy));
+    for(i32 i=0; i<u->count; i++){
+        i32 px = (i32)roundf((u->planets[i].x - cx));
+        i32 py = (i32)roundf((u->planets[i].y - cy));
         if(px >= -10 && px < SCREEN_COLS+10 && py >= -10 && py < SCREEN_ROWS+10){
             render_planet_at(&u->planets[i], px, py);
         }
@@ -141,7 +141,7 @@ void render_scene(Universe *u, float sx, float sy, char ship_dir){
 
 void render_hud(void *state_ptr){
     GameState *state = (GameState*)state_ptr;
-    float sx = state->ship_x, sy = state->ship_y;
+    f32 sx = state->ship_x, sy = state->ship_y;
     Universe *u = &state->universe;
     
     // Show RAM usage in top-right corner
@@ -149,20 +149,34 @@ void render_hud(void *state_ptr){
     get_memory_usage(ram_buffer, sizeof(ram_buffer));
     draw_string(SCREEN_COLS - strlen(ram_buffer) - 1, 0, ram_buffer, (Color)COLOR_CYAN);
     
-    int y = SCREEN_ROWS - 14;  // Start higher to avoid overlap
+    i32 y = SCREEN_ROWS - 14;  // Start higher to avoid overlap
     
     // Show nearest planet
-    float dist;
+    f32 dist;
     Planet *near = find_nearest_planet(u, sx, sy, &dist);
     if(near){
         DeltaLog tmpLog;
         load_deltas(near, &tmpLog);
-        int alive, rocks, holes;
+        i32 alive, rocks, holes;
         summarize_effects(near, &tmpLog, &alive, &rocks, &holes);
+        
+        // Calculate direction to nearest planet
+        f32 dx = near->x - sx;
+        f32 dy = near->y - sy;
+        f32 angle = atan2f(dy, dx) * 180.0f / 3.14159265f;
+        const char* dir = "?";
+        if(angle >= -22.5f && angle < 22.5f) dir = "E";
+        else if(angle >= 22.5f && angle < 67.5f) dir = "SE";
+        else if(angle >= 67.5f && angle < 112.5f) dir = "S";
+        else if(angle >= 112.5f && angle < 157.5f) dir = "SW";
+        else if(angle >= 157.5f || angle < -157.5f) dir = "W";
+        else if(angle >= -157.5f && angle < -112.5f) dir = "NW";
+        else if(angle >= -112.5f && angle < -67.5f) dir = "N";
+        else if(angle >= -67.5f && angle < -22.5f) dir = "NE";
         
         char buf[128];
         Color color = is_planet_visited(state, near) ? (Color)COLOR_CYAN : (Color)COLOR_YELLOW;
-        snprintf(buf, sizeof(buf), "NEAREST: %s (%.1f)%s", near->id, dist, 
+        snprintf(buf, sizeof(buf), "NEAREST: %s (%.1f %s)%s", near->id, dist, dir,
                  is_planet_visited(state, near) ? " [VISITED]" : "");
         draw_string(0, y++, buf, color);
         
@@ -178,10 +192,10 @@ void render_hud(void *state_ptr){
     
     // Show target info
     if(state->target_planet){
-        float dx = state->target_planet->x - sx;
-        float dy = state->target_planet->y - sy;
-        float target_dist = sqrtf(dx*dx + dy*dy);
-        float angle = atan2f(dy, dx) * 180.0f / 3.14159265f;
+        f32 dx = state->target_planet->x - sx;
+        f32 dy = state->target_planet->y - sy;
+        f32 target_dist = sqrtf(dx*dx + dy*dy);
+        f32 angle = atan2f(dy, dx) * 180.0f / 3.14159265f;
         const char* dir = "?";
         if(angle >= -22.5f && angle < 22.5f) dir = "E";
         else if(angle >= 22.5f && angle < 67.5f) dir = "SE";
@@ -201,11 +215,11 @@ void render_hud(void *state_ptr){
     // Show scan results if active
     if(state->scan_active){
         draw_string(0, y++, "=== SCAN RESULTS ===", (Color)COLOR_GREEN);
-        for(int i=0; i<state->scan_count; i++){
+        for(i32 i=0; i<state->scan_count; i++){
             Planet *p = state->scan_results[i];
-            float dx = p->x - sx;
-            float dy = p->y - sy;
-            float scan_dist = sqrtf(dx*dx + dy*dy);
+            f32 dx = p->x - sx;
+            f32 dy = p->y - sy;
+            f32 scan_dist = sqrtf(dx*dx + dy*dy);
             
             char buf[128];
             Color color = (i == state->scan_selected) ? (Color)COLOR_YELLOW : (Color)COLOR_WHITE;
@@ -222,8 +236,8 @@ void render_hud(void *state_ptr){
     // Show visited planets list (when not scanning)
     if(!state->scan_active && state->visited_count > 0){
         draw_string(0, y++, "=== VISITED PLANETS ===", (Color)COLOR_GRAY);
-        int max_show = (state->visited_count > 5) ? 5 : state->visited_count;
-        for(int i=0; i<max_show; i++){
+        i32 max_show = (state->visited_count > 5) ? 5 : state->visited_count;
+        for(i32 i=0; i<max_show; i++){
             Planet *p = state->visited[i];
             float dx = p->x - sx;
             float dy = p->y - sy;
@@ -263,13 +277,13 @@ void render_hud(void *state_ptr){
         
         // Show planet visual if available
         if(entry->has_snapshot){
-            int start_x = 2;
-            int start_y = 5;
+            i32 start_x = 2;
+            i32 start_y = 5;
             
-            for(int y=0; y<PLANET_SNAPSHOT_SIZE; y++){
-                for(int x=0; x<PLANET_SNAPSHOT_SIZE; x++){
-                    int px = start_x + x;
-                    int py = start_y + y;
+            for(i32 y=0; y<PLANET_SNAPSHOT_SIZE; y++){
+                for(i32 x=0; x<PLANET_SNAPSHOT_SIZE; x++){
+                    i32 px = start_x + x;
+                    i32 py = start_y + y;
                     if(px < SCREEN_COLS && py < SCREEN_ROWS-3){
                         SnapshotCell *cell = &entry->visual[y][x];
                         if(cell->ch != ' '){
@@ -288,7 +302,7 @@ void render_hud(void *state_ptr){
         draw_string(SCREEN_COLS - 15, 0, buf, (Color)COLOR_GRAY);
         
         // Show additional planet info on right side
-        int info_x = PLANET_SNAPSHOT_SIZE + 5;
+        i32 info_x = PLANET_SNAPSHOT_SIZE + 5;
         snprintf(buf, sizeof(buf), "Creatures: %d", entry->planet_info.creature_count);
         draw_string(info_x, 5, buf, (Color)COLOR_WHITE);
         
@@ -316,13 +330,13 @@ void render_hud(void *state_ptr){
 void capture_planet_visual(const Planet *p, void *snapshot_cells){
     SnapshotCell (*visual)[PLANET_SNAPSHOT_SIZE] = (SnapshotCell (*)[PLANET_SNAPSHOT_SIZE])snapshot_cells;
     
-    int cx = PLANET_SNAPSHOT_SIZE / 2;
-    int cy = PLANET_SNAPSHOT_SIZE / 2;
-    int radius = 8;
+    i32 cx = PLANET_SNAPSHOT_SIZE / 2;
+    i32 cy = PLANET_SNAPSHOT_SIZE / 2;
+    i32 radius = 8;
     
     // Clear the visual first
-    for(int y=0; y<PLANET_SNAPSHOT_SIZE; y++){
-        for(int x=0; x<PLANET_SNAPSHOT_SIZE; x++){
+    for(i32 y=0; y<PLANET_SNAPSHOT_SIZE; y++){
+        for(i32 x=0; x<PLANET_SNAPSHOT_SIZE; x++){
             visual[y][x].ch = ' ';
             visual[y][x].r = 0;
             visual[y][x].g = 0;
@@ -367,12 +381,12 @@ void capture_planet_visual(const Planet *p, void *snapshot_cells){
     }
     
     // Draw planet layers into snapshot
-    for(int y=-radius; y<=radius; y++){
-        for(int x=-radius; x<=radius; x++){
-            int px = cx + x;
-            int py = cy + y;
+    for(i32 y=-radius; y<=radius; y++){
+        for(i32 x=-radius; x<=radius; x++){
+            i32 px = cx + x;
+            i32 py = cy + y;
             if(px >= 0 && px < PLANET_SNAPSHOT_SIZE && py >= 0 && py < PLANET_SNAPSHOT_SIZE){
-                float dist = sqrtf(x*x + y*y);
+                f32 dist = sqrtf(x*x + y*y);
                 if(dist >= radius-0.5f && dist <= radius+0.5f){
                     visual[py][px].ch = outer_char;
                     visual[py][px].r = outer_col.r;
@@ -406,9 +420,9 @@ void capture_planet_visual(const Planet *p, void *snapshot_cells){
     }
     
     // Add planet ID in center
-    int id_len = strlen(p->id);
-    int start_x = cx - id_len/2;
-    for(int i=0; i<id_len && start_x+i < PLANET_SNAPSHOT_SIZE; i++){
+    i32 id_len = strlen(p->id);
+    i32 start_x = cx - id_len/2;
+    for(i32 i=0; i<id_len && start_x+i < PLANET_SNAPSHOT_SIZE; i++){
         if(start_x+i >= 0){
             visual[cy][start_x+i].ch = p->id[i];
             visual[cy][start_x+i].r = 255;
@@ -423,8 +437,8 @@ void render_to_sdl(SDL_Renderer *renderer, TTF_Font *font){
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     
-    for(int y=0; y<SCREEN_ROWS; y++){
-        for(int x=0; x<SCREEN_COLS; x++){
+    for(i32 y=0; y<SCREEN_ROWS; y++){
+        for(i32 x=0; x<SCREEN_COLS; x++){
             Cell *c = &display[y][x];
             if(c->ch == ' ') continue;
             

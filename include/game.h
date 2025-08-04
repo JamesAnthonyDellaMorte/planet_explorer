@@ -13,20 +13,20 @@
 // -------------- Planet Log System ------
 typedef struct {
     char ch;
-    uint8_t r, g, b;  // Color components
+    u8 r, g, b;  // Color components
 } SnapshotCell;
 
 typedef struct {
     Planet planet_info;        // Copy of planet data
     SnapshotCell visual[PLANET_SNAPSHOT_SIZE][PLANET_SNAPSHOT_SIZE];  // Visual snapshot
-    int visit_count;           // How many times visited
+    i32 visit_count;           // How many times visited
     bool has_snapshot;         // Whether snapshot was captured
 } PlanetLogEntry;
 
 // -------------- Game State --------------
 typedef struct {
     Universe universe;
-    float ship_x, ship_y;
+    f32 ship_x, ship_y;
     char ship_direction;
     bool help_on;
     bool running;
@@ -35,25 +35,25 @@ typedef struct {
     // Scan system
     bool scan_active;
     Planet* scan_results[MAX_SCAN_RESULTS];
-    int scan_count;
-    int scan_selected;
+    i32 scan_count;
+    i32 scan_selected;
     
     // Target system
     Planet* target_planet;
     
     // Visited planets
     Planet* visited[MAX_VISITED];
-    int visited_count;
+    i32 visited_count;
     
     // Planet log system
     PlanetLogEntry planet_log[MAX_LOG_ENTRIES];
-    int log_count;
+    i32 log_count;
     bool log_viewer_active;
-    int log_selected;
+    i32 log_selected;
 } GameState;
 
 // -------------- Game Functions ----------
-int game_init(void);
+i32 game_init(void);
 void game_cleanup(void);
 TTF_Font* load_font(void);
 void handle_input(SDL_Event *event, GameState *state);

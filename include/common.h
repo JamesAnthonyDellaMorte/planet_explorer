@@ -8,20 +8,23 @@
 
 // Type aliases for cleaner code
 typedef uint64_t u64;
+typedef int64_t i64;
 typedef uint32_t u32;
 typedef int32_t i32;
 typedef uint16_t u16;
 typedef int16_t i16;
 typedef uint8_t u8;
 typedef int8_t i8;
+typedef float f32;
+typedef double f64;
 
 // ---------------- Config ----------------
 #define SAVE_DIR        "saves"
 #define MAX_ACTIONS     4096
 #define MAX_PLANETS     64
-#define WORLD_RADIUS    800.0f
-#define NEAR_RADIUS     8.0f
-#define STEP_PIXELS     2.0f
+#define WORLD_RADIUS    ((f32)800.0f)
+#define NEAR_RADIUS     ((f32)8.0f)
+#define STEP_PIXELS     ((f32)2.0f)
 
 // SDL Display config
 #define CHAR_WIDTH      10

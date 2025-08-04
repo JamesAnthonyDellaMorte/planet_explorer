@@ -27,8 +27,8 @@ void save_deltas(const Planet *p, const DeltaLog *d){
     FILE *f=fopen(path,"w"); 
     if(!f) return;
     
-    fprintf(f,"SEED 0x%016llX\n",(unsigned long long)p->seed);
-    for(int i=0;i<d->count;i++){
+    fprintf(f,"SEED 0x%016llX\n",(u64)p->seed);
+    for(i32 i=0;i<d->count;i++){
         const char*name = d->actions[i].type==ACT_KILL_ANIMAL?"kill animal":
                           d->actions[i].type==ACT_ADD_ROCK?   "add rock":"dig hole";
         fprintf(f,"ACTION %s %d\n", name, d->actions[i].target_id);
@@ -48,7 +48,7 @@ void load_deltas(const Planet *p, DeltaLog *out){
         if(strncmp(line,"ACTION",6)==0){
             if(out->count>=MAX_ACTIONS) continue;
             Action a; 
-            int v=-1;
+            i32 v=-1;
             if(sscanf(line,"ACTION kill animal %d",&v)==1){ 
                 a.type=ACT_KILL_ANIMAL; 
                 a.target_id=v; 

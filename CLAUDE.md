@@ -80,6 +80,42 @@ make clean-saves   # Remove save files (careful!)
 rm -rf build       # Complete clean
 ```
 
+## Code Style and Conventions
+
+### Type Aliases
+This project uses type aliases for all primitive types to improve code clarity and consistency. **ALWAYS use these type aliases instead of standard C types:**
+
+```c
+// Integer types
+u64  // uint64_t
+i64  // int64_t  
+u32  // uint32_t
+i32  // int32_t
+u16  // uint16_t
+i16  // int16_t
+u8   // uint8_t
+i8   // int8_t
+
+// Floating point types
+f32  // float
+f64  // double
+```
+
+**Examples:**
+```c
+// CORRECT:
+i32 count = 0;
+f32 distance = 10.5f;
+u64 seed = 0x12345678;
+
+// INCORRECT - DO NOT USE:
+int count = 0;
+float distance = 10.5f;
+unsigned long long seed = 0x12345678;
+```
+
+All type aliases are defined in `include/common.h`. When adding new code or modifying existing code, ensure you use these aliases consistently.
+
 ## Architecture Overview
 
 This is an SDL2-based ASCII space exploration game written in modular C. The game features:

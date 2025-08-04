@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 // -------------- Game Functions ----------
-int game_init(void){
+i32 game_init(void){
     // Initialize SDL
     if(SDL_Init(SDL_INIT_VIDEO) < 0){
         fprintf(stderr, "SDL init failed: %s\n", SDL_GetError());
@@ -116,7 +116,7 @@ void handle_input(SDL_Event *event, GameState *state){
                     // Set target to selected log entry
                     Planet *found = NULL;
                     u64 target_seed = state->planet_log[state->log_selected].planet_info.seed;
-                    for(int i=0; i<state->universe.count; i++){
+                    for(i32 i=0; i<state->universe.count; i++){
                         if(state->universe.planets[i].seed == target_seed){
                             found = &state->universe.planets[i];
                             break;
@@ -132,7 +132,7 @@ void handle_input(SDL_Event *event, GameState *state){
                 state->help_on = !state->help_on;
                 break;
             case SDLK_r:{
-                float nd;
+                f32 nd;
                 Planet *np = find_nearest_planet(&state->universe, state->ship_x, state->ship_y, &nd);
                 if(np && nd < NEAR_RADIUS*3){
                     Planet regen;
@@ -152,7 +152,7 @@ void handle_input(SDL_Event *event, GameState *state){
             case SDLK_8:
             case SDLK_9:{
                 // Check if we're near a planet for actions
-                float nd;
+                f32 nd;
                 Planet *np = find_nearest_planet(&state->universe, state->ship_x, state->ship_y, &nd);
                 
                 if(np && nd <= NEAR_RADIUS && (event->key.keysym.sym <= SDLK_3)){
@@ -162,22 +162,22 @@ void handle_input(SDL_Event *event, GameState *state){
                         Action a;
                         if(event->key.keysym.sym == SDLK_1){
                             a.type = ACT_KILL_ANIMAL;
-                            a.target_id = (int)(state->tmp_log.count % 32);
+                            a.target_id = (i32)(state->tmp_log.count % 32);
                         }
                         else if(event->key.keysym.sym == SDLK_2){
                             a.type = ACT_ADD_ROCK;
-                            a.target_id = (int)(state->tmp_log.count % 64);
+                            a.target_id = (i32)(state->tmp_log.count % 64);
                         }
                         else{
                             a.type = ACT_DIG_HOLE;
-                            a.target_id = (int)(state->tmp_log.count % 128);
+                            a.target_id = (i32)(state->tmp_log.count % 128);
                         }
                         state->tmp_log.actions[state->tmp_log.count++] = a;
                         save_deltas(np, &state->tmp_log);
                     }
                 } else {
                     // Quick target visited planets (keys 1-9)
-                    int idx = event->key.keysym.sym - SDLK_1; // 0-8
+                    i32 idx = event->key.keysym.sym - SDLK_1; // 0-8
                     if(idx < state->visited_count){
                         state->target_planet = state->visited[idx];
                     }
@@ -190,7 +190,7 @@ void handle_input(SDL_Event *event, GameState *state){
 
 void add_visited_planet(GameState *state, Planet *planet){
     // Check if already visited
-    for(int i=0; i<state->visited_count; i++){
+    for(i32 i=0; i<state->visited_count; i++){
         if(state->visited[i] == planet) return;
     }
     
@@ -201,14 +201,14 @@ void add_visited_planet(GameState *state, Planet *planet){
 }
 
 bool is_planet_visited(GameState *state, Planet *planet){
-    for(int i=0; i<state->visited_count; i++){
+    for(i32 i=0; i<state->visited_count; i++){
         if(state->visited[i] == planet) return true;
     }
     return false;
 }
 
 PlanetLogEntry* find_log_entry(GameState *state, Planet *planet){
-    for(int i=0; i<state->log_count; i++){
+    for(i32 i=0; i<state->log_count; i++){
         if(state->planet_log[i].planet_info.seed == planet->seed) {
             return &state->planet_log[i];
         }
@@ -232,8 +232,8 @@ void add_to_planet_log(GameState *state, Planet *planet){
         entry->has_snapshot = false;
         
         // Clear snapshot
-        for(int y=0; y<PLANET_SNAPSHOT_SIZE; y++){
-            for(int x=0; x<PLANET_SNAPSHOT_SIZE; x++){
+        for(i32 y=0; y<PLANET_SNAPSHOT_SIZE; y++){
+            for(i32 x=0; x<PLANET_SNAPSHOT_SIZE; x++){
                 entry->visual[y][x].ch = ' ';
                 entry->visual[y][x].r = 0;
                 entry->visual[y][x].g = 0;
@@ -254,7 +254,7 @@ void capture_planet_snapshot(GameState *state, Planet *planet){
 
 void game_update(GameState *state){
     // Check if near a planet and mark as visited
-    float dist;
+    f32 dist;
     Planet *near = find_nearest_planet(&state->universe, state->ship_x, state->ship_y, &dist);
     if(near && dist <= NEAR_RADIUS){
         add_visited_planet(state, near);

@@ -12,7 +12,7 @@
 
 // -------------- System Info --------------
 void get_memory_usage(char *buffer, size_t buffer_size) {
-    double memory_mb = 0.0;
+    f64 memory_mb = 0.0;
     
 #ifdef __APPLE__
     // macOS memory usage
@@ -29,7 +29,7 @@ void get_memory_usage(char *buffer, size_t buffer_size) {
         char line[256];
         while (fgets(line, sizeof(line), fp)) {
             if (strncmp(line, "VmRSS:", 6) == 0) {
-                int memory_kb;
+                i32 memory_kb;
                 if (sscanf(line, "VmRSS: %d kB", &memory_kb) == 1) {
                     memory_mb = memory_kb / 1024.0;
                 }
@@ -60,7 +60,7 @@ u64 xorshift64(u64 *s){
 }
 
 u64 fnv1a64(const void *data, size_t len){
-    const uint8_t *p=(const uint8_t*)data; 
+    const u8 *p=(const u8*)data; 
     u64 h=0xcbf29ce484222325ULL;
     for(size_t i=0;i<len;++i){ 
         h^=p[i]; 

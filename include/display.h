@@ -17,7 +17,7 @@
 #define COLOR_GRAY      {128, 128, 128}
 
 typedef struct {
-    uint8_t r, g, b;
+    u8 r, g, b;
 } Color;
 
 typedef struct {
@@ -31,14 +31,14 @@ extern Cell display[SCREEN_ROWS][SCREEN_COLS];
 
 // -------------- Display Functions -------
 void clear_display(void);
-void draw_char_color(int x, int y, char ch, Color fg);
-void draw_string(int x, int y, const char *str, Color fg);
-void draw_char(int x, int y, char ch);
+void draw_char_color(i32 x, i32 y, char ch, Color fg);
+void draw_string(i32 x, i32 y, const char *str, Color fg);
+void draw_char(i32 x, i32 y, char ch);
 
 // -------------- Rendering ---------------
-void draw_circle_color(int cx, int cy, int radius, char ch, Color col);
-void render_planet_at(const Planet *p, int px, int py);
-void render_scene(Universe *u, float sx, float sy, char ship_dir);
+void draw_circle_color(i32 cx, i32 cy, i32 radius, char ch, Color col);
+void render_planet_at(const Planet *p, i32 px, i32 py);
+void render_scene(Universe *u, f32 sx, f32 sy, char ship_dir);
 void render_hud(void *state);
 void render_to_sdl(SDL_Renderer *renderer, TTF_Font *font);
 void capture_planet_visual(const Planet *p, void *snapshot_cells);

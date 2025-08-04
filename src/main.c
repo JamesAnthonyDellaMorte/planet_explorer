@@ -5,13 +5,13 @@
 #include <time.h>
 #include <string.h>
 
-int main(int argc, char **argv){
-    srand((unsigned)time(NULL));
+i32 main(i32 argc, char **argv){
+    srand((u32)time(NULL));
     
     // Parse command line arguments
     u64 universe_seed = rand64();
     if(argc>=3 && strcmp(argv[1],"--universe")==0){
-        unsigned long long tmp=0;
+        u64 tmp=0;
         if(sscanf(argv[2],"%llx",&tmp)==1 || sscanf(argv[2],"0x%llx",&tmp)==1){
             universe_seed=(u64)tmp;
         }
@@ -75,7 +75,7 @@ int main(int argc, char **argv){
     
     ensure_save_dir();
     
-    printf("Planet Explorer - Universe seed: 0x%016llX\n", (unsigned long long)universe_seed);
+    printf("Planet Explorer - Universe seed: 0x%016llX\n", (u64)universe_seed);
     
     // Main game loop
     SDL_Event event;
