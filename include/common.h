@@ -7,8 +7,6 @@
 
 
 // Type aliases for cleaner code
-typedef uint64_t u64;
-typedef int64_t i64;
 typedef uint32_t u32;
 typedef int32_t i32;
 typedef uint16_t u16;
@@ -39,9 +37,9 @@ typedef double f64;
 #define WINDOW_HEIGHT   (SCREEN_ROWS * CHAR_HEIGHT)
 
 // -------------- RNG / Hash --------------
-u64 xorshift64(u64 *s);
-u64 fnv1a64(const void *data, size_t len);
-u64 rand64(void);
+u32 xorshift32(u32 *s);
+u32 fnv1a32(const void *data, size_t len);
+u32 rand32(void);
 
 // -------------- System Info --------------
 void get_memory_usage(char *buffer, size_t buffer_size);

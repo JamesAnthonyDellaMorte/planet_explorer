@@ -120,7 +120,7 @@ void render_scene(Universe *u, f32 sx, f32 sy, char ship_dir){
     
     // Starfield
     for(i32 i=0; i<100; i++){
-        u64 s = fnv1a64(&u->universe_seed,sizeof(u->universe_seed)) ^ i;
+        u32 s = fnv1a32(&u->universe_seed,sizeof(u->universe_seed)) ^ i;
         i32 x = (i32)(s % SCREEN_COLS);
         i32 y = (i32)((s>>16) % SCREEN_ROWS);
         draw_char(x, y, '.');

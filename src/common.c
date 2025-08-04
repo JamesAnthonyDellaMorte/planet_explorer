@@ -51,24 +51,24 @@ void get_memory_usage(char *buffer, size_t buffer_size) {
 }
 
 // -------------- RNG / Hash --------------
-u64 xorshift64(u64 *s){ 
-    u64 x=*s; 
-    x^=x>>12; 
-    x^=x<<25; 
-    x^=x>>27; 
+u32 xorshift32(u32 *s){ 
+    u32 x=*s; 
+    x^=x<<13; 
+    x^=x>>17; 
+    x^=x<<5; 
     return *s=x; 
 }
 
-u64 fnv1a64(const void *data, size_t len){
+u32 fnv1a32(const void *data, size_t len){
     const u8 *p=(const u8*)data; 
-    u64 h=0xcbf29ce484222325ULL;
+    u32 h=0x811c9dc5U;
     for(size_t i=0;i<len;++i){ 
         h^=p[i]; 
-        h*=0x100000001b3ULL; 
+        h*=0x01000193U; 
     } 
     return h;
 }
 
-u64 rand64(void){ 
-    return ((u64)rand()<<32) ^ (u64)rand(); 
+u32 rand32(void){ 
+    return (u32)rand() ^ ((u32)rand() << 16); 
 }

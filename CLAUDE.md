@@ -87,9 +87,7 @@ This project uses type aliases for all primitive types to improve code clarity a
 
 ```c
 // Integer types
-u64  // uint64_t
-i64  // int64_t  
-u32  // uint32_t
+u32  // uint32_t (primary seed/hash type)
 i32  // int32_t
 u16  // uint16_t
 i16  // int16_t
@@ -101,12 +99,14 @@ f32  // float
 f64  // double
 ```
 
+**Note**: This project uses 32-bit seeds and hashing with `xorshift32()` and `fnv1a32()` for better performance and memory efficiency.
+
 **Examples:**
 ```c
 // CORRECT:
 i32 count = 0;
 f32 distance = 10.5f;
-u64 seed = 0x12345678;
+u32 seed = 0x12345678;
 
 // INCORRECT - DO NOT USE:
 int count = 0;

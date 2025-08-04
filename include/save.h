@@ -12,9 +12,9 @@ void load_deltas(const Planet *p, DeltaLog *out);
 
 // -------------- Log System -------------
 void ensure_log_dir(void);
-void log_path_for(u64 planet_seed, char out[256]);
+void log_path_for(u32 planet_seed, char out[256]);
 void save_planet_log(const PlanetLogEntry *entry);
-bool load_planet_log(u64 planet_seed, PlanetLogEntry *out);
+bool load_planet_log(u32 planet_seed, PlanetLogEntry *out);
 i32 load_all_planet_logs(PlanetLogEntry *entries, i32 max_entries);
 
 #endif

@@ -115,12 +115,12 @@ void handle_input(SDL_Event *event, GameState *state){
                 } else if(state->log_viewer_active && state->log_count > 0){
                     // Set target to selected log entry
                     Planet *found = NULL;
-                    u64 target_seed = state->planet_log[state->log_selected].planet_info.seed;
+                    u32 target_seed = (u32)state->planet_log[state->log_selected].planet_info.seed;
                     
                     // First check if planet is already in cache
                     for(i32 i=0; i<MAX_CACHED_PLANETS; i++){
                         if(!state->universe.planets[i].in_use) continue;
-                        if(state->universe.planets[i].seed == target_seed){
+                        if((u32)state->universe.planets[i].seed == target_seed){
                             found = &state->universe.planets[i];
                             break;
                         }
@@ -219,7 +219,7 @@ bool is_planet_visited(GameState *state, Planet *planet){
 
 PlanetLogEntry* find_log_entry(GameState *state, Planet *planet){
     for(i32 i=0; i<state->log_count; i++){
-        if(state->planet_log[i].planet_info.seed == planet->seed) {
+        if((u32)state->planet_log[i].planet_info.seed == (u32)planet->seed) {
             return &state->planet_log[i];
         }
     }
@@ -258,7 +258,7 @@ void add_to_planet_log(GameState *state, Planet *planet){
     } else {
         // Memory log is full, try to load existing entry from disk or add as disk-only
         PlanetLogEntry disk_entry;
-        if(load_planet_log(planet->seed, &disk_entry)) {
+        if(load_planet_log((u32)planet->seed, &disk_entry)) {
             // Found on disk, update visit count
             disk_entry.visit_count++;
             disk_entry.planet_info = *planet;
@@ -295,7 +295,7 @@ void capture_planet_snapshot(GameState *state, Planet *planet){
     } else {
         // Not in memory, load from disk, update, and save back
         PlanetLogEntry disk_entry;
-        if(load_planet_log(planet->seed, &disk_entry)) {
+        if(load_planet_log((u32)planet->seed, &disk_entry)) {
             capture_planet_visual(planet, disk_entry.visual);
             disk_entry.has_snapshot = true;
             disk_entry.planet_info = *planet; // Update planet info too

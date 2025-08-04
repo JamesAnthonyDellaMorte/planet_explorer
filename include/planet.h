@@ -14,7 +14,7 @@ typedef struct {
 
 typedef struct {
     char   id[32];
-    u64 seed;
+    u32 seed;
     char   biome[16];
     f32  temperature;
     f32  terrain_variance;
@@ -36,7 +36,7 @@ typedef struct {
 } ChunkInfo;
 
 typedef struct {
-    u64 universe_seed;
+    u32 universe_seed;
     Planet   planets[MAX_CACHED_PLANETS];  // Cached planets around player
     i32      planet_count;                 // Number of active planets in cache
     ChunkInfo chunks[MAX_CHUNKS];          // Track which chunks we've generated
@@ -47,16 +47,16 @@ typedef struct {
 } Universe;
 
 // -------------- Functions ---------------
-void seed_to_id(u64 seed, char out[32]);
-void gen_planet_from_seed(u64 seed, Planet *p);
-u64 trait_hash(const Planet *p);
+void seed_to_id(u32 seed, char out[32]);
+void gen_planet_from_seed(u32 seed, Planet *p);
+u32 trait_hash(const Planet *p);
 void summarize_effects(const Planet *p, const DeltaLog *d, i32 *alive, i32 *rocks, i32 *holes);
 
 // Universe functions
-void gen_universe(u64 useed, Universe *u);
+void gen_universe(u32 useed, Universe *u);
 void update_universe(Universe *u, f32 player_x, f32 player_y);  // Generate planets around player
 void gen_chunk_planets(Universe *u, i32 chunk_x, i32 chunk_y); // Generate planets for a chunk
-u64 get_chunk_seed(u64 universe_seed, i32 chunk_x, i32 chunk_y); // Get deterministic seed for chunk
+u32 get_chunk_seed(u32 universe_seed, i32 chunk_x, i32 chunk_y); // Get deterministic seed for chunk
 Planet* find_nearest_planet(Universe *u, f32 sx, f32 sy, f32 *out_dist);
 Planet* find_next_nearest_planet(Universe *u, f32 sx, f32 sy, Planet *current, f32 *out_dist);
 void find_closest_planets(Universe *u, f32 sx, f32 sy, Planet** results, i32 max_count, i32* out_count);

@@ -27,7 +27,7 @@ void save_deltas(const Planet *p, const DeltaLog *d){
     FILE *f=fopen(path,"w"); 
     if(!f) return;
     
-    fprintf(f,"SEED 0x%016llX\n",(u64)p->seed);
+    fprintf(f,"SEED 0x%08X\n",(u32)p->seed);
     for(i32 i=0;i<d->count;i++){
         const char*name = d->actions[i].type==ACT_KILL_ANIMAL?"kill animal":
                           d->actions[i].type==ACT_ADD_ROCK?   "add rock":"dig hole";
@@ -73,8 +73,8 @@ void ensure_log_dir(void){
     (void)MKDIR(LOG_DIR); 
 }
 
-void log_path_for(u64 planet_seed, char out[256]){ 
-    snprintf(out, 256, LOG_DIR"/%016llX.log", planet_seed); 
+void log_path_for(u32 planet_seed, char out[256]){ 
+    snprintf(out, 256, LOG_DIR"/%08X.log", planet_seed); 
 }
 
 void save_planet_log(const PlanetLogEntry *entry) {
@@ -86,7 +86,7 @@ void save_planet_log(const PlanetLogEntry *entry) {
     
     // Write planet info
     fprintf(f, "PLANET_ID %s\n", entry->planet_info.id);
-    fprintf(f, "SEED 0x%016llX\n", entry->planet_info.seed);
+    fprintf(f, "SEED 0x%08X\n", (u32)entry->planet_info.seed);
     fprintf(f, "BIOME %s\n", entry->planet_info.biome);
     fprintf(f, "TEMPERATURE %.2f\n", entry->planet_info.temperature);
     fprintf(f, "TERRAIN_VARIANCE %.3f\n", entry->planet_info.terrain_variance);
@@ -112,7 +112,7 @@ void save_planet_log(const PlanetLogEntry *entry) {
     fclose(f);
 }
 
-bool load_planet_log(u64 planet_seed, PlanetLogEntry *out) {
+bool load_planet_log(u32 planet_seed, PlanetLogEntry *out) {
     char path[256];
     log_path_for(planet_seed, path);
     FILE *f = fopen(path, "r");
@@ -151,7 +151,9 @@ bool load_planet_log(u64 planet_seed, PlanetLogEntry *out) {
             if(strncmp(line, "PLANET_ID", 9) == 0) {
                 sscanf(line, "PLANET_ID %31s", out->planet_info.id);
             } else if(strncmp(line, "SEED", 4) == 0) {
-                sscanf(line, "SEED 0x%016llX", &out->planet_info.seed);
+                u32 seed;
+                sscanf(line, "SEED 0x%08X", &seed);
+                out->planet_info.seed = seed;
             } else if(strncmp(line, "BIOME", 5) == 0) {
                 sscanf(line, "BIOME %15s", out->planet_info.biome);
             } else if(strncmp(line, "TEMPERATURE", 11) == 0) {

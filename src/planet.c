@@ -4,18 +4,18 @@
 #include <math.h>
 
 // -------------- Planet Generation -------
-void seed_to_id(u64 seed, char out[32]){
-    u32 idp = (u32)((seed>>16)&0xFFFFu);
+void seed_to_id(u32 seed, char out[32]){
+    u32 idp = (seed>>16)&0xFFFF;
     snprintf(out,32,"PX-%04X", idp);
 }
 
-void gen_planet_from_seed(u64 seed, Planet *p){
-    u64 rng=seed;
+void gen_planet_from_seed(u32 seed, Planet *p){
+    u32 rng=seed;
     seed_to_id(seed,p->id); 
     p->seed=seed;
 
     static const char *biomes[]={"Lush","Desert","Frozen","Toxic","Volcanic","Oceanic"};
-    i32 b = (i32)(xorshift64(&rng)%6ULL);
+    i32 b = (i32)(xorshift32(&rng)%6);
     snprintf(p->biome,sizeof(p->biome),"%s",biomes[b]);
 
     f32 base=0.f;
@@ -27,11 +27,11 @@ void gen_planet_from_seed(u64 seed, Planet *p){
         case 4: base=60;break; 
         case 5: base=12;break;
     }
-    p->temperature = base + ((i32)(xorshift64(&rng)%1000ULL)-500)/100.0f;
-    p->terrain_variance = (f32)(xorshift64(&rng)%1000ULL)/1000.0f;
-    p->creature_count = (i32)(xorshift64(&rng)%21ULL);
+    p->temperature = base + ((i32)(xorshift32(&rng)%1000)-500)/100.0f;
+    p->terrain_variance = (f32)(xorshift32(&rng)%1000)/1000.0f;
+    p->creature_count = (i32)(xorshift32(&rng)%21);
 
-    p->style = (PlanetStyle)(xorshift64(&rng)%3ULL);
+    p->style = (PlanetStyle)(xorshift32(&rng)%3);
 
     // Position will be set by chunk generation, not here
     p->x = 0.0f;
@@ -41,11 +41,11 @@ void gen_planet_from_seed(u64 seed, Planet *p){
     p->in_use = false;
 }
 
-u64 trait_hash(const Planet *p){
+u32 trait_hash(const Planet *p){
     char buf[128];
     snprintf(buf,sizeof(buf),"%s|%.2f|%.3f|%d|%u",
              p->biome,p->temperature,p->terrain_variance,p->creature_count,(u32)p->style);
-    return fnv1a64(buf,strlen(buf));
+    return fnv1a32(buf,strlen(buf));
 }
 
 void summarize_effects(const Planet *p, const DeltaLog *d, i32 *alive,i32 *rocks,i32 *holes){
@@ -65,20 +65,20 @@ void summarize_effects(const Planet *p, const DeltaLog *d, i32 *alive,i32 *rocks
 }
 
 // -------------- Infinite Universe ---------------
-u64 get_chunk_seed(u64 universe_seed, i32 chunk_x, i32 chunk_y) {
+u32 get_chunk_seed(u32 universe_seed, i32 chunk_x, i32 chunk_y) {
     // Create deterministic seed for this chunk
-    u64 seed = universe_seed;
-    seed = fnv1a64(&chunk_x, sizeof(chunk_x)) ^ seed;
-    seed = fnv1a64(&chunk_y, sizeof(chunk_y)) ^ seed;
+    u32 seed = universe_seed;
+    seed = fnv1a32(&chunk_x, sizeof(chunk_x)) ^ seed;
+    seed = fnv1a32(&chunk_y, sizeof(chunk_y)) ^ seed;
     return seed;
 }
 
 void gen_chunk_planets(Universe *u, i32 chunk_x, i32 chunk_y) {
-    u64 chunk_seed = get_chunk_seed(u->universe_seed, chunk_x, chunk_y);
-    u64 rng = chunk_seed;
+    u32 chunk_seed = get_chunk_seed(u->universe_seed, chunk_x, chunk_y);
+    u32 rng = chunk_seed;
     
     // Determine how many planets in this chunk (2-6, guaranteed planets)
-    i32 planet_count = 2 + (i32)(xorshift64(&rng) % 5);
+    i32 planet_count = 2 + (i32)(xorshift32(&rng) % 5);
     
     for(i32 p = 0; p < planet_count; p++) {
         // Find empty slot in planet cache
@@ -118,14 +118,14 @@ void gen_chunk_planets(Universe *u, i32 chunk_x, i32 chunk_y) {
         }
         
         // Generate planet
-        u64 planet_seed = xorshift64(&rng);
+        u32 planet_seed = xorshift32(&rng);
         gen_planet_from_seed(planet_seed, &u->planets[slot]);
         
         // Set position within chunk
         f32 chunk_world_x = chunk_x * CHUNK_SIZE;
         f32 chunk_world_y = chunk_y * CHUNK_SIZE;
-        f32 offset_x = ((f32)(xorshift64(&rng) % 1000) / 1000.0f) * CHUNK_SIZE;
-        f32 offset_y = ((f32)(xorshift64(&rng) % 1000) / 1000.0f) * CHUNK_SIZE;
+        f32 offset_x = ((f32)(xorshift32(&rng) % 1000) / 1000.0f) * CHUNK_SIZE;
+        f32 offset_y = ((f32)(xorshift32(&rng) % 1000) / 1000.0f) * CHUNK_SIZE;
         
         u->planets[slot].x = chunk_world_x + offset_x;
         u->planets[slot].y = chunk_world_y + offset_y;
@@ -138,7 +138,7 @@ void gen_chunk_planets(Universe *u, i32 chunk_x, i32 chunk_y) {
     }
 }
 
-void gen_universe(u64 useed, Universe *u){
+void gen_universe(u32 useed, Universe *u){
     u->universe_seed = useed; 
     u->planet_count = 0;
     u->chunk_count = 0;
