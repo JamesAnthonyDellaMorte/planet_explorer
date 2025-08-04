@@ -127,7 +127,8 @@ void render_scene(Universe *u, f32 sx, f32 sy, char ship_dir){
     }
     
     // Planets
-    for(i32 i=0; i<u->count; i++){
+    for(i32 i=0; i<MAX_CACHED_PLANETS; i++){
+        if(!u->planets[i].in_use) continue;
         i32 px = (i32)roundf((u->planets[i].x - cx));
         i32 py = (i32)roundf((u->planets[i].y - cy));
         if(px >= -10 && px < SCREEN_COLS+10 && py >= -10 && py < SCREEN_ROWS+10){
@@ -148,6 +149,11 @@ void render_hud(void *state_ptr){
     char ram_buffer[32];
     get_memory_usage(ram_buffer, sizeof(ram_buffer));
     draw_string(SCREEN_COLS - strlen(ram_buffer) - 1, 0, ram_buffer, (Color)COLOR_CYAN);
+    
+    // Show planet debug info in top-left corner
+    char planet_buffer[64];
+    snprintf(planet_buffer, sizeof(planet_buffer), "Planets: %d/%d", u->planet_count, MAX_CACHED_PLANETS);
+    draw_string(0, 1, planet_buffer, (Color)COLOR_YELLOW);
     
     i32 y = SCREEN_ROWS - 14;  // Start higher to avoid overlap
     

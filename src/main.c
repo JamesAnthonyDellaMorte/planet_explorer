@@ -54,8 +54,19 @@ i32 main(i32 argc, char **argv){
     // Initialize game state
     GameState state = {0};
     gen_universe(universe_seed, &state.universe);
-    state.ship_x = state.universe.planets[0].x + 6.0f;
-    state.ship_y = state.universe.planets[0].y;
+    
+    // Start at origin and generate initial planets
+    state.ship_x = 0.0f;
+    state.ship_y = 0.0f;
+    update_universe(&state.universe, state.ship_x, state.ship_y);
+    
+    // Find nearest planet and start near it
+    f32 dist;
+    Planet *nearest = find_nearest_planet(&state.universe, state.ship_x, state.ship_y, &dist);
+    if(nearest) {
+        state.ship_x = nearest->x + 50.0f;  // Start 50 units away from planet
+        state.ship_y = nearest->y;
+    }
     state.ship_direction = '^';
     state.help_on = true;
     state.running = true;
@@ -84,6 +95,9 @@ i32 main(i32 argc, char **argv){
         while(SDL_PollEvent(&event)){
             handle_input(&event, &state);
         }
+        
+        // Update universe (generate planets around player)
+        update_universe(&state.universe, state.ship_x, state.ship_y);
         
         // Update game state
         game_update(&state);

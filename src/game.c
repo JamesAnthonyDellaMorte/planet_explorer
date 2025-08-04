@@ -116,16 +116,26 @@ void handle_input(SDL_Event *event, GameState *state){
                     // Set target to selected log entry
                     Planet *found = NULL;
                     u64 target_seed = state->planet_log[state->log_selected].planet_info.seed;
-                    for(i32 i=0; i<state->universe.count; i++){
+                    
+                    // First check if planet is already in cache
+                    for(i32 i=0; i<MAX_CACHED_PLANETS; i++){
+                        if(!state->universe.planets[i].in_use) continue;
                         if(state->universe.planets[i].seed == target_seed){
                             found = &state->universe.planets[i];
                             break;
                         }
                     }
+                    
+                    // If not found in cache, we can still target the logged planet data
                     if(found){
                         state->target_planet = found;
-                        state->log_viewer_active = false;
+                    } else {
+                        // Planet not in cache - use a different approach
+                        // For now, we'll use the stored planet info directly
+                        // (This is a limitation of the infinite system)
+                        printf("Target planet %s not currently loaded\n", state->planet_log[state->log_selected].planet_info.id);
                     }
+                    state->log_viewer_active = false;
                 }
                 break;
             case SDLK_h:
@@ -224,6 +234,8 @@ void add_to_planet_log(GameState *state, Planet *planet){
         entry->visit_count++;
         // Update planet info in case it changed
         entry->planet_info = *planet;
+        // Save to disk
+        save_planet_log(entry);
     } else if(state->log_count < MAX_LOG_ENTRIES) {
         // Add new entry
         entry = &state->planet_log[state->log_count++];
@@ -240,16 +252,56 @@ void add_to_planet_log(GameState *state, Planet *planet){
                 entry->visual[y][x].b = 0;
             }
         }
+        
+        // Save to disk
+        save_planet_log(entry);
+    } else {
+        // Memory log is full, try to load existing entry from disk or add as disk-only
+        PlanetLogEntry disk_entry;
+        if(load_planet_log(planet->seed, &disk_entry)) {
+            // Found on disk, update visit count
+            disk_entry.visit_count++;
+            disk_entry.planet_info = *planet;
+            save_planet_log(&disk_entry);
+        } else {
+            // New planet, create disk-only entry
+            disk_entry.planet_info = *planet;
+            disk_entry.visit_count = 1;
+            disk_entry.has_snapshot = false;
+            
+            // Clear snapshot
+            for(i32 y=0; y<PLANET_SNAPSHOT_SIZE; y++){
+                for(i32 x=0; x<PLANET_SNAPSHOT_SIZE; x++){
+                    disk_entry.visual[y][x].ch = ' ';
+                    disk_entry.visual[y][x].r = 0;
+                    disk_entry.visual[y][x].g = 0;
+                    disk_entry.visual[y][x].b = 0;
+                }
+            }
+            
+            save_planet_log(&disk_entry);
+        }
     }
 }
 
 void capture_planet_snapshot(GameState *state, Planet *planet){
     PlanetLogEntry *entry = find_log_entry(state, planet);
-    if(!entry) return;
-    
-    // Capture visual snapshot
-    capture_planet_visual(planet, entry->visual);
-    entry->has_snapshot = true;
+    if(entry) {
+        // Capture visual snapshot for memory entry
+        capture_planet_visual(planet, entry->visual);
+        entry->has_snapshot = true;
+        // Save to disk
+        save_planet_log(entry);
+    } else {
+        // Not in memory, load from disk, update, and save back
+        PlanetLogEntry disk_entry;
+        if(load_planet_log(planet->seed, &disk_entry)) {
+            capture_planet_visual(planet, disk_entry.visual);
+            disk_entry.has_snapshot = true;
+            disk_entry.planet_info = *planet; // Update planet info too
+            save_planet_log(&disk_entry);
+        }
+    }
 }
 
 void game_update(GameState *state){
