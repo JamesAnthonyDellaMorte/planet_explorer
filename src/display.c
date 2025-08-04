@@ -1,6 +1,7 @@
 #include "display.h"
 #include "game.h"
 #include "save.h"
+#include "common.h"
 #include <string.h>
 #include <math.h>
 
@@ -119,7 +120,7 @@ void render_scene(Universe *u, float sx, float sy, char ship_dir){
     
     // Starfield
     for(int i=0; i<100; i++){
-        uint64_t s = fnv1a64(&u->universe_seed,sizeof(u->universe_seed)) ^ i;
+        u64 s = fnv1a64(&u->universe_seed,sizeof(u->universe_seed)) ^ i;
         int x = (int)(s % SCREEN_COLS);
         int y = (int)((s>>16) % SCREEN_ROWS);
         draw_char(x, y, '.');
@@ -142,6 +143,11 @@ void render_hud(void *state_ptr){
     GameState *state = (GameState*)state_ptr;
     float sx = state->ship_x, sy = state->ship_y;
     Universe *u = &state->universe;
+    
+    // Show RAM usage in top-right corner
+    char ram_buffer[32];
+    get_memory_usage(ram_buffer, sizeof(ram_buffer));
+    draw_string(SCREEN_COLS - strlen(ram_buffer) - 1, 0, ram_buffer, (Color)COLOR_CYAN);
     
     int y = SCREEN_ROWS - 14;  // Start higher to avoid overlap
     

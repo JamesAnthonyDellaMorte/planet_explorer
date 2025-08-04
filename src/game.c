@@ -115,7 +115,7 @@ void handle_input(SDL_Event *event, GameState *state){
                 } else if(state->log_viewer_active && state->log_count > 0){
                     // Set target to selected log entry
                     Planet *found = NULL;
-                    uint64_t target_seed = state->planet_log[state->log_selected].planet_info.seed;
+                    u64 target_seed = state->planet_log[state->log_selected].planet_info.seed;
                     for(int i=0; i<state->universe.count; i++){
                         if(state->universe.planets[i].seed == target_seed){
                             found = &state->universe.planets[i];

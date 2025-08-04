@@ -5,6 +5,16 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+
+// Type aliases for cleaner code
+typedef uint64_t u64;
+typedef uint32_t u32;
+typedef int32_t i32;
+typedef uint16_t u16;
+typedef int16_t i16;
+typedef uint8_t u8;
+typedef int8_t i8;
+
 // ---------------- Config ----------------
 #define SAVE_DIR        "saves"
 #define MAX_ACTIONS     4096
@@ -22,8 +32,11 @@
 #define WINDOW_HEIGHT   (SCREEN_ROWS * CHAR_HEIGHT)
 
 // -------------- RNG / Hash --------------
-uint64_t xorshift64(uint64_t *s);
-uint64_t fnv1a64(const void *data, size_t len);
-uint64_t rand64(void);
+u64 xorshift64(u64 *s);
+u64 fnv1a64(const void *data, size_t len);
+u64 rand64(void);
+
+// -------------- System Info --------------
+void get_memory_usage(char *buffer, size_t buffer_size);
 
 #endif

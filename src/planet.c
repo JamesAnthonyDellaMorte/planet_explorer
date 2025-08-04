@@ -4,13 +4,13 @@
 #include <math.h>
 
 // -------------- Planet Generation -------
-void seed_to_id(uint64_t seed, char out[32]){
+void seed_to_id(u64 seed, char out[32]){
     unsigned idp = (unsigned)((seed>>16)&0xFFFFu);
     snprintf(out,32,"PX-%04X", idp);
 }
 
-void gen_planet_from_seed(uint64_t seed, Planet *p){
-    uint64_t rng=seed;
+void gen_planet_from_seed(u64 seed, Planet *p){
+    u64 rng=seed;
     seed_to_id(seed,p->id); 
     p->seed=seed;
 
@@ -33,12 +33,12 @@ void gen_planet_from_seed(uint64_t seed, Planet *p){
 
     p->style = (PlanetStyle)(xorshift64(&rng)%3ULL);
 
-    uint64_t rx = xorshift64(&rng), ry = xorshift64(&rng);
+    u64 rx = xorshift64(&rng), ry = xorshift64(&rng);
     p->x = (float)((int64_t)(rx & 0x7FFFFFFF) - 0x3FFFFFFF) * (WORLD_RADIUS/0x3FFFFFFF);
     p->y = (float)((int64_t)(ry & 0x7FFFFFFF) - 0x3FFFFFFF) * (WORLD_RADIUS/0x3FFFFFFF);
 }
 
-uint64_t trait_hash(const Planet *p){
+u64 trait_hash(const Planet *p){
     char buf[128];
     snprintf(buf,sizeof(buf),"%s|%.2f|%.3f|%d|%u",
              p->biome,p->temperature,p->terrain_variance,p->creature_count,(unsigned)p->style);
@@ -62,12 +62,12 @@ void summarize_effects(const Planet *p, const DeltaLog *d, int *alive,int *rocks
 }
 
 // -------------- Universe ---------------
-void gen_universe(uint64_t useed, Universe *u){
+void gen_universe(u64 useed, Universe *u){
     u->universe_seed=useed; 
     u->count=MAX_PLANETS;
-    uint64_t rng=useed?useed:0x123456789ABCDEF0ULL;
+    u64 rng=useed?useed:0x123456789ABCDEF0ULL;
     for(int i=0;i<MAX_PLANETS;i++){
-        uint64_t pseed = xorshift64(&rng);
+        u64 pseed = xorshift64(&rng);
         gen_planet_from_seed(pseed, &u->planets[i]);
     }
 }

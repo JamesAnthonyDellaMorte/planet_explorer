@@ -9,11 +9,11 @@ int main(int argc, char **argv){
     srand((unsigned)time(NULL));
     
     // Parse command line arguments
-    uint64_t universe_seed = rand64();
+    u64 universe_seed = rand64();
     if(argc>=3 && strcmp(argv[1],"--universe")==0){
         unsigned long long tmp=0;
         if(sscanf(argv[2],"%llx",&tmp)==1 || sscanf(argv[2],"0x%llx",&tmp)==1){
-            universe_seed=(uint64_t)tmp;
+            universe_seed=(u64)tmp;
         }
     }
     
